@@ -1,0 +1,65 @@
+title: NemesIIS (CVE-2026-142748) Associated File Artifacts
+id: 7f3a9c2e-1b84-4d6f-9e21-a8c4f5b7d012
+status: experimental
+description: |
+    Detects creation or modification of files strongly associated with NemesIIS (CVE-2026-142748)
+    exploitation and post-exploitation. Includes blind command-output files in %TEMP%,
+    keyed web shells (_vti_<6hex>.aspx), other observed web-shell names, and common
+    droppers/staging binaries written by the IIS worker process (w3wp.exe) or into
+    typical staging locations.
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://watchtowr.com/intelligence/active-exploitation-insights-from-nemesiis-cve-2026-142748/
+    - https://www.elastic.co/security-labs/threat-command/nemesiis-post-exploitation-hunting-iis
+author: Generated from public Threat Intelligence
+date: 2026-12-13
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1505.003
+    - attack.execution
+    - cve.2026-142748
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_temp_output:
+        TargetFilename|re: '(?i)\\Windows\\Temp\\o_[a-z0-9]{6}\.txt$'
+    selection_vti_webshell:
+        TargetFilename|re: '(?i)\\_vti_[0-9a-f]{6}\.aspx$'
+    selection_other_webshells:
+        TargetFilename|re: '(?i)\\(ant|nx|Nxploited|shell|win_upd|w[0-9a-f]{8})\.aspx$'
+    selection_droppers:
+        TargetFilename|endswith:
+            - '\\FinalNimAgent.exe'
+            - '\\iis2.exe'
+            - '\\netsvc.exe'
+            - '\\netsrv.exe'
+            - '\\GodPotato-NET4.exe'
+            - '\\gp.exe'
+            - '\\b.bat'
+            - '\\1.ps1'
+            - '\\p.ps1'
+            - '\\zz_probe.txt'
+            - '\\poc_nemesiis_rce.txt'
+    selection_w3wp_webshell:
+        Image|endswith: '\\w3wp.exe'
+        TargetFilename|endswith:
+            - '.aspx'
+            - '.ashx'
+            - '.asmx'
+            - '.asp'
+    filter_temp_aspnet:
+        TargetFilename|contains: '\\Temporary ASP.NET Files\\'
+    selection_edge_staging:
+        TargetFilename|contains: '\\EdgeComponentStaging\\'
+        TargetFilename|endswith:
+            - '\\python.exe'
+            - '.py'
+    condition: selection_temp_output or selection_vti_webshell or selection_other_webshells or selection_droppers or selection_edge_staging or (selection_w3wp_webshell and not filter_temp_aspnet)
+falsepositives:
+    - Legitimate web deployments that write .aspx files via the application pool (rare for automated/random names)
+    - Administrative scripts that create short-lived files matching o_*.txt in Temp
+    - Software installers that drop binaries with the listed names (verify hash and parent process)
+level: high
