@@ -1,0 +1,41 @@
+title: NemesIIS Command Execution Markers or Blind Output File
+id: c3d4e5f6-a7b8-9012-cdef-123456789012
+status: experimental
+description: |
+    Detects command lines containing known NemesIIS markers (NEMESIIS, NEMESIIS-END, etc.)
+    or the characteristic blind execution pattern that writes command output to
+    C:\Windows\TEMP\o_<6 alphanumeric>.txt. Strong indicator of active post-exploitation.
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://www.n-able.com/blog/nemesiis-what-were-seeing-in-the-wild-what-we-did-and-are-doing-about-it
+author: Generated from public Threat Intelligence
+date: 2026-12-13
+tags:
+    - attack.execution
+    - attack.t1059.003
+    - attack.collection
+    - cve.2026-142748
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_markers:
+        CommandLine|contains:
+            - 'NEMESIIS'
+            - 'NemesIIS'
+            - 'NEMESIIS-END'
+            - 'NEMESIIS-RCE'
+            - 'NEMESIIS-CMD'
+            - 'NEMESIIS-DL'
+    selection_output_file:
+        CommandLine|re: '(?i)o_[a-z0-9]{6}\.txt'
+    selection_parent_or_image:
+        ParentImage|endswith: '\\w3wp.exe'
+        Image|endswith:
+            - '\\cmd.exe'
+            - '\\powershell.exe'
+            - '\\pwsh.exe'
+    condition: (selection_markers or selection_output_file) and selection_parent_or_image
+falsepositives:
+    - Extremely rare. Investigate any match.
+level: critical
