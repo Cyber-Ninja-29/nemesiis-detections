@@ -1,0 +1,39 @@
+title: NemesIIS-Related ASP.NET MachineKey Discovery via findstr
+id: d4e5f6a7-b8c9-0123-def0-234567890123
+status: experimental
+description: |
+    Detects findstr (or similar) searching for machineKey in ASP.NET configuration directories.
+    This is a common follow-on action after successful NemesIIS exploitation to steal
+    validation/encryption keys for future access or ViewState attacks.
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://www.cyber-defence.io/insights/anatomy-of-the-nemesiis-attack-cve-2026-142748
+author: Generated from public Threat Intelligence
+date: 2026-12-13
+tags:
+    - attack.credential-access
+    - attack.t1552.001
+    - attack.collection
+    - cve.2026-142748
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith:
+            - '\\w3wp.exe'
+            - '\\cmd.exe'
+            - '\\powershell.exe'
+        Image|endswith: '\\findstr.exe'
+        CommandLine|contains:
+            - 'machineKey'
+            - 'MachineKey'
+        CommandLine|contains:
+            - '\\Microsoft.NET\\Framework'
+            - '\\Microsoft.NET\\Framework64'
+            - 'web.config'
+            - 'machine.config'
+    condition: selection
+falsepositives:
+    - Legitimate administrative scripts that search configuration files.
+level: high
