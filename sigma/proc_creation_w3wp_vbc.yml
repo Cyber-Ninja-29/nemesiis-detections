@@ -1,0 +1,31 @@
+title: IIS Worker Process Spawns VB.NET Compiler (Potential NemesIIS)
+id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+status: experimental
+description: |
+    Detects the IIS worker process (w3wp.exe) starting the Visual Basic .NET compiler (vbc.exe).
+    This is the normal compilation path for VB.NET pages, but it is also the first observable step
+    of NemesIIS (CVE-2026-142748) exploitation, which forces a stock WinSxS default.aspx to compile
+    with attacker-injected VB.NET code.
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://watchtowr.com/intelligence/active-exploitation-insights-from-nemesiis-cve-2026-142748/
+author: Generated from public Threat Intelligence
+date: 2026-12-13
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - attack.execution
+    - attack.t1059.005
+    - cve.2026-142748
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith: '\\w3wp.exe'
+        Image|endswith: '\\vbc.exe'
+        CommandLine|contains: 'Temporary ASP.NET Files'
+    condition: selection
+falsepositives:
+    - Legitimate first request to a VB.NET page after application pool recycle or deployment.
+level: medium
