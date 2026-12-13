@@ -1,0 +1,33 @@
+title: NemesIIS ASP.NET Compilation Artifact (.compiled File)
+id: e5f6a7b8-c9d0-1234-ef01-345678901234
+status: experimental
+description: |
+    Detects creation of ASP.NET .compiled pointer files associated with forced compilation
+    of default.aspx during NemesIIS (CVE-2026-142748) exploitation. These XML files map
+    the virtual path (often containing the exploit payload or WinSxS reference) to the
+    compiled App_Web_*.dll inside Temporary ASP.NET Files.
+references:
+    - https://www.elastic.co/security-labs/threat-command/nemesiis-post-exploitation-hunting-iis
+    - https://watchtowr.com/intelligence/active-exploitation-insights-from-nemesiis-cve-2026-142748/
+    - https://www.securityhq.com/adversary-labs/nemesiis-exploited-in-the-wild-analysis-of-an-iis-compromise/
+author: Generated from public Threat Intelligence
+date: 2026-12-13
+tags:
+    - attack.execution
+    - attack.t1059.005
+    - attack.initial-access
+    - attack.t1190
+    - cve.2026-142748
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|re: '(?i)\\Temporary ASP\.NET Files\\.*\\default\.aspx\.[0-9a-f]{8}\.compiled$'
+    selection_writer:
+        Image|endswith: '\\w3wp.exe'
+    condition: selection and (selection_writer or not selection_writer)
+falsepositives:
+    - Legitimate first-time compilation of a site that actually contains a default.aspx written in VB.NET.
+      Far less common for the exact WinSxS-derived naming pattern and recent timestamps after 2026-12-08.
+level: high
